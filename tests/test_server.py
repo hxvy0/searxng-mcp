@@ -173,7 +173,7 @@ def test_deep_search_deduplicates_and_fetches_selected_pages(monkeypatch):
     monkeypatch.setattr(server, "_search", fake_search)
     monkeypatch.setattr(server, "_fetch_page_result", fake_fetch)
     result = asyncio.run(
-        server.deep_search("Python MCP server", max_results=5, pages=2, fetch_top=2)
+        server.web_search("Python MCP server", max_results=5, pages=2, fetch_top=2)
     )
 
     assert result["raw_results"] == 3
@@ -222,7 +222,7 @@ def test_deep_search_filters_low_relevance_results(monkeypatch):
     monkeypatch.setattr(server, "_search", fake_search)
     monkeypatch.setattr(server, "_fetch_page_result", fake_fetch)
     result = asyncio.run(
-        server.deep_search("Python MCP server", max_results=10, pages=1, fetch_top=1)
+        server.web_search("Python MCP server", max_results=10, pages=1, fetch_top=1)
     )
     assert result["unique_results"] == 2
     assert result["returned_results"] == 1
