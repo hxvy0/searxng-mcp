@@ -87,7 +87,7 @@ ENABLE_BROWSER_FETCH=true
 BROWSER_ALLOWED_DOMAINS=docs.example.org,static.example.org
 ```
 
-Hostnames are exact matches. Add every host that the page needs for its scripts and content. Browser rendering is attempted only when the initial HTTPS request succeeds but yields very little readable text. Images, media, and fonts are blocked to reduce resource use. Requests to hosts outside the allowlist are blocked, and each browser request is checked for public HTTPS addressing.
+Hostnames are exact matches. Add every host that the page needs for its scripts and content. Experimental browser rendering is attempted only when the initial HTTPS request succeeds but yields very little readable text. Images, media, and fonts are blocked to reduce resource use. Requests to hosts outside the allowlist are blocked, and each browser request is checked for public HTTPS addressing.
 
 **This is not an anti-bot bypass.** The server does not solve CAPTCHAs, evade rate limits, impersonate logged-in users, defeat access controls, or retry explicit 401/403/429 denials in a browser. Such outcomes are reported as blocked. Use a site's documented public API, RSS feed, sitemap, or another source you are authorized to access instead.
 
