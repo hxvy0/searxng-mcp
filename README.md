@@ -2,18 +2,16 @@
 
 A lightweight [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that connects an MCP-compatible client to your own SearXNG instance.
 
-Version 1.1 adds multi-page research with automatic page fetching, result deduplication and relevance ranking, PDF text extraction, safer redirect handling, and optional allowlisted JavaScript rendering.
+Version 1.2 exposes a focused two-tool interface: deep web research under `web_search` and a separate `news_search` tool. The deep-search tool gathers multiple result pages, ranks sources, and fetches readable page content automatically.
 
 ## Features
 
-This server exposes four MCP tools:
+This server exposes two MCP tools:
 
-- **`web_search(query)`** — search general web results.
+- **`web_search(query, ...)`** — deep-search multiple result pages, merge duplicate URLs, rank and diversify sources, then automatically fetch the best pages.
 - **`news_search(query)`** — search the SearXNG news category.
-- **`fetch_page(url)`** — retrieve readable text from a public HTTPS HTML, plain-text, or PDF page.
-- **`deep_search(query, ...)`** — search multiple result pages, merge duplicate URLs, rank and diversify sources, then automatically fetch the best pages.
 
-`deep_search` defaults to 3 SearXNG pages, returns up to 12 unique results, and fetches up to 6 pages. Its limits are 5 search pages, 30 returned results, and 8 fetched pages per call. Each result includes a relevance score, contributing engines, fetch status, and extracted page content when available.
+`web_search` defaults to 3 SearXNG pages, returns up to 12 unique results, and fetches up to 6 pages. Its limits are 5 search pages, 30 returned results, and 8 fetched pages per call. Each result includes a relevance score, contributing engines, fetch status, and extracted page content when available.
 
 Search ranking is a lightweight lexical score based on title and snippet overlap, with a small exact-title bonus. Low-scoring results are filtered; if no result clears the threshold, the top three are retained as a fallback. Duplicate URLs are merged and source domains are diversified so a single site does not dominate the shortlist. It is intentionally dependency-light; it is not an AI relevance model.
 
@@ -65,7 +63,7 @@ Set `SEARXNG_URL` to the HTTPS base URL of your own SearXNG instance. Keep the r
 | `MAX_PAGE_TEXT_CHARS` | `30000` | Maximum extracted characters from one page |
 | `MIN_RELEVANCE_SCORE` | `0.14` | Minimum lexical relevance score for shortlist inclusion (0.05–0.50) |
 | `MAX_REDIRECTS` | `3` | Maximum HTTPS redirects, each revalidated |
-| `FETCH_CONCURRENCY` | `3` | Concurrent page fetches in `deep_search` (1–6) |
+| `FETCH_CONCURRENCY` | `3` | Concurrent page fetches in `web_search` (1–6) |
 | `ENABLE_BROWSER_FETCH` | `false` | Enable optional JavaScript rendering |
 | `BROWSER_ALLOWED_DOMAINS` | — | Comma-separated exact hostnames allowed in the browser |
 
@@ -117,9 +115,9 @@ If your `mcp.json` already contains other MCP servers, keep those entries unchan
 - `web_search`
 - `news_search`
 - `fetch_page`
-- `deep_search`
+- `web_search`
 
-## Example `deep_search`
+## Example `web_search`
 
 The MCP client can call:
 
@@ -134,7 +132,7 @@ The MCP client can call:
 }
 ```
 
-Optional `time_range` values are `day`, `week`, `month`, and `year`. `categories` and `language` are passed to SearXNG. `deep_search` returns the search counts, source list, relevance scores, fetch diagnostics, and extracted page text. Failed or blocked pages remain visible with an explanatory status so the model does not mistake a search snippet for fetched page content.
+Optional `time_range` values are `day`, `week`, `month`, and `year`. `categories` and `language` are passed to SearXNG. `web_search` returns the search counts, source list, relevance scores, fetch diagnostics, and extracted page text. Failed or blocked pages remain visible with an explanatory status so the model does not mistake a search snippet for fetched page content.
 
 ## Fetching behavior and limits
 
