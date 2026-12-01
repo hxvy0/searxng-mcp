@@ -112,10 +112,8 @@ Add this SearXNG entry to the `mcpServers` object in LM Studio's `mcp.json`. Rep
 
 If your `mcp.json` already contains other MCP servers, keep those entries unchanged and add only the `searxng-search` object inside `mcpServers`. Restart or reload the MCP server in LM Studio. The following tools should appear:
 
-- `web_search`
+- `web_search` (deep search with automatic page fetching)
 - `news_search`
-- `fetch_page`
-- `web_search`
 
 ## Example `web_search`
 
@@ -136,7 +134,7 @@ Optional `time_range` values are `day`, `week`, `month`, and `year`. `categories
 
 ## Fetching behavior and limits
 
-- Only public HTTPS URLs on port 443 are accepted by `fetch_page`.
+- The internal page fetcher used by `web_search` accepts only public HTTPS URLs on port 443.
 - Localhost, private, loopback, link-local, reserved, and non-global DNS results are rejected.
 - Every redirect target is validated again; HTTP downgrades and non-standard ports are rejected.
 - Redirects are limited, and response bodies are size-limited while streaming.
