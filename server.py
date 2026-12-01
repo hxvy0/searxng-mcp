@@ -565,25 +565,13 @@ async def _fetch_page_result(url: str, *, allow_browser: bool = True) -> dict:
 
 
 @mcp.tool()
-async def web_search(query: str) -> dict:
-    """Search the configured SearXNG instance for general web results."""
-    return await _search(query, "general")
-
-
-@mcp.tool()
 async def news_search(query: str) -> dict:
     """Search the configured SearXNG instance for news results."""
     return await _search(query, "news")
 
 
 @mcp.tool()
-async def fetch_page(url: str) -> dict:
-    """Read a public HTTPS HTML, text, or PDF page with SSRF and size protections."""
-    return await _fetch_page_result(url)
-
-
-@mcp.tool()
-async def deep_search(
+async def web_search(
     query: str,
     max_results: int = 12,
     pages: int = 3,
@@ -592,7 +580,7 @@ async def deep_search(
     language: str = "auto",
     time_range: str | None = None,
 ) -> dict:
-    """Search multiple SearXNG pages, deduplicate and rank results, then read the best pages."""
+    """Deep-search the web: gather multiple pages, rank sources, and fetch their readable content."""
     if not isinstance(query, str) or not query.strip():
         raise ValueError("Search query cannot be empty.")
     max_results = max(1, min(int(max_results), 30))
