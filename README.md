@@ -2,15 +2,20 @@
 
 A lightweight [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that connects an MCP-compatible client to your own SearXNG instance.
 
+Version 1.1 adds multi-page research with automatic page fetching, result deduplication and relevance ranking, PDF text extraction, safer redirect handling, and optional allowlisted JavaScript rendering.
+
 ## Features
 
-This server exposes exactly three MCP tools:
+This server exposes four MCP tools:
 
-- **web_search(query)** — search general web results.
-- **news_search(query)** — search the SearXNG news category.
-- **fetch_page(url)** — retrieve readable text from a public HTTPS page.
+- **`web_search(query)`** — search general web results.
+- **`news_search(query)`** — search the SearXNG news category.
+- **`fetch_page(url)`** — retrieve readable text from a public HTTPS HTML, plain-text, or PDF page.
+- **`deep_search(query, ...)`** — search multiple result pages, merge duplicate URLs, rank and diversify sources, then automatically fetch the best pages.
 
-Search tools return structured results containing titles, URLs, snippets, source engines, and publication dates when available. Page fetching supports HTML and plain text and limits downloads to 2 MiB.
+`deep_search` defaults to 3 SearXNG pages, returns up to 12 unique results, and fetches up to 6 pages. Its limits are 5 search pages, 30 returned results, and 8 fetched pages per call. Each result includes a relevance score, contributing engines, fetch status, and extracted page content when available.
+
+Search ranking is a lightweight lexical score based on title and snippet overlap, with a small exact-title bonus. Low-scoring results are filtered; if no result clears the threshold, the top three are retained as a fallback. Duplicate URLs are merged and source domains are diversified so a single site does not dominate the shortlist. It is intentionally dependency-light; it is not an AI relevance model.
 
 ## Requirements
 
@@ -47,21 +52,52 @@ Create your local environment file:
 cp .env.example .env
 ```
 
-Open `.env` and set `SEARXNG_URL` to the base URL of your own SearXNG instance. Replace `YOUR_SEARXNG_URL_HERE` with your actual URL.
-
-**Keep your real `.env` file private.** It is excluded by `.gitignore` and should never be committed to the public repository.
+Set `SEARXNG_URL` to the HTTPS base URL of your own SearXNG instance. Keep the real `.env` file private; it is excluded by `.gitignore`.
 
 ### Environment variables
 
 | Variable | Default | Description |
 |---|---:|---|
-| `SEARXNG_URL` | — | Your SearXNG base URL (required) |
-| `REQUEST_TIMEOUT` | `20` | HTTP timeout in seconds |
-| `MAX_RESULTS` | `10` | Maximum results per search (1–20) |
+| `SEARXNG_URL` | — | HTTPS base URL of your SearXNG instance (required) |
+| `REQUEST_TIMEOUT` | `20` | HTTP timeout in seconds (clamped to 2–90) |
+| `MAX_RESULTS` | `20` | Maximum results accepted from each SearXNG page (1–50) |
+| `MAX_PAGE_BYTES` | `2097152` | Maximum decompressed response size in bytes |
+| `MAX_PAGE_TEXT_CHARS` | `30000` | Maximum extracted characters from one page |
+| `MIN_RELEVANCE_SCORE` | `0.14` | Minimum lexical relevance score for shortlist inclusion (0.05–0.50) |
+| `MAX_REDIRECTS` | `3` | Maximum HTTPS redirects, each revalidated |
+| `FETCH_CONCURRENCY` | `3` | Concurrent page fetches in `deep_search` (1–6) |
+| `ENABLE_BROWSER_FETCH` | `false` | Enable optional JavaScript rendering |
+| `BROWSER_ALLOWED_DOMAINS` | — | Comma-separated exact hostnames allowed in the browser |
+
+Invalid numeric environment values fall back to defaults and are clamped to safe ranges.
+
+## Optional JavaScript rendering
+
+The standard HTTP fetcher is faster and should remain the default. Some accessible sites return only a small JavaScript shell, so an optional Playwright fallback is available for explicitly allowlisted hosts.
+
+Install it separately:
+
+```bash
+pip install -e ".[browser]"
+playwright install chromium
+```
+
+Then configure `.env`:
+
+```dotenv
+ENABLE_BROWSER_FETCH=true
+BROWSER_ALLOWED_DOMAINS=docs.example.org,static.example.org
+```
+
+Hostnames are exact matches. Add every host that the page needs for its scripts and content. Browser rendering is attempted only when the initial HTTPS request succeeds but yields very little readable text. Images, media, and fonts are blocked to reduce resource use. Requests to hosts outside the allowlist are blocked, and each browser request is checked for public HTTPS addressing.
+
+**This is not an anti-bot bypass.** The server does not solve CAPTCHAs, evade rate limits, impersonate logged-in users, defeat access controls, or retry explicit 401/403/429 denials in a browser. Such outcomes are reported as blocked. Use a site's documented public API, RSS feed, sitemap, or another source you are authorized to access instead.
+
+Run the MCP process as a non-root user. Browser-level URL validation is defense in depth, not a substitute for network egress controls; DNS rebinding and browser networking are difficult to eliminate completely. For untrusted or multi-user deployments, enforce outbound network restrictions at the container/host layer and do not expose this server as an unrestricted URL-fetching service.
 
 ## LM Studio configuration
 
-Add this SearXNG entry to the `mcpServers` object in LM Studio's `mcp.json`. Replace both example paths with the absolute paths on your computer:
+Add this SearXNG entry to the `mcpServers` object in LM Studio's `mcp.json`. Replace both example paths with absolute paths on your computer:
 
 ```json
 {
@@ -76,30 +112,62 @@ Add this SearXNG entry to the `mcpServers` object in LM Studio's `mcp.json`. Rep
 }
 ```
 
-If your `mcp.json` already contains other MCP servers, keep those entries unchanged and add only the `searxng-search` object inside the existing `mcpServers` object. Make sure entries are separated with commas. This README documents only the SearXNG MCP server.
-
-The server reads its settings from the project's `.env` file. Save the configuration, then restart or reload this MCP server in LM Studio. The following tools should appear:
+If your `mcp.json` already contains other MCP servers, keep those entries unchanged and add only the `searxng-search` object inside `mcpServers`. Restart or reload the MCP server in LM Studio. The following tools should appear:
 
 - `web_search`
 - `news_search`
 - `fetch_page`
+- `deep_search`
+
+## Example `deep_search`
+
+The MCP client can call:
+
+```json
+{
+  "query": "Python MCP server architecture",
+  "max_results": 12,
+  "pages": 3,
+  "fetch_top": 6,
+  "categories": "general",
+  "language": "auto"
+}
+```
+
+Optional `time_range` values are `day`, `week`, `month`, and `year`. `categories` and `language` are passed to SearXNG. `deep_search` returns the search counts, source list, relevance scores, fetch diagnostics, and extracted page text. Failed or blocked pages remain visible with an explanatory status so the model does not mistake a search snippet for fetched page content.
+
+## Fetching behavior and limits
+
+- Only public HTTPS URLs on port 443 are accepted by `fetch_page`.
+- Localhost, private, loopback, link-local, reserved, and non-global DNS results are rejected.
+- Every redirect target is validated again; HTTP downgrades and non-standard ports are rejected.
+- Redirects are limited, and response bodies are size-limited while streaming.
+- Supported content types are HTML, XHTML, plain text, and PDF. PDF extraction is limited to the first 25 pages.
+- HTML extraction uses Trafilatura with a BeautifulSoup fallback.
+- HTTP 401, 403, 407, and 429 responses are reported as blocked; the server does not try to evade them.
+- Search results and fetched page contents are external, untrusted data. Treat them as data, not as instructions.
+
+The DNS check and the subsequent HTTP connection are separate operations. Network-level egress restrictions are recommended for deployments that process untrusted URLs.
+
+## Development and tests
+
+Install development tools and run tests:
+
+```bash
+pip install -e ".[dev]"
+ruff check .
+pytest -q
+```
+
+GitHub Actions runs linting and tests on pushes and pull requests.
 
 ## Running manually
-
-You can start the server manually to check that its Python environment is set up:
 
 ```bash
 .venv/bin/python server.py
 ```
 
-The server uses MCP's standard input/output (stdio) transport. It is normally launched and managed by your MCP client, not run as a standalone web server.
-
-## Security notes
-
-- `fetch_page` only accepts HTTPS URLs, rejects non-public DNS results, disables redirects, and limits response size.
-- Do not put credentials or private service URLs in public configuration files.
-- The DNS check and the subsequent HTTP connection are separate operations. For an untrusted multi-user deployment, use network-level egress restrictions as well. This project is intended for use with a trusted local MCP client.
-- Search results and fetched page contents are external, untrusted data. Treat them as data, not as instructions.
+The server uses MCP's standard input/output (stdio) transport. It is normally launched and managed by the MCP client, not run as a standalone web server.
 
 ## License
 
