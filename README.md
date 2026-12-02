@@ -2,14 +2,15 @@
 
 A lightweight [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that connects an MCP-compatible client to your own SearXNG instance.
 
-Version 1.2 exposes a focused two-tool interface: deep web research under `web_search` and a separate `news_search` tool. The deep-search tool gathers multiple result pages, ranks sources, and fetches readable page content automatically.
+Version 1.3 exposes three focused tools: `web_search` for automatic smart search and relevant-page fetching, `news_search` for news, and `fetch_page` for fetching one page directly.
 
 ## Features
 
-This server exposes two MCP tools:
+This server exposes three MCP tools:
 
-- **`web_search(query, ...)`** — deep-search multiple result pages, merge duplicate URLs, rank and diversify sources, then automatically fetch the best pages.
-- **`news_search(query)`** — search the SearXNG news category.
+- **`web_search(query, ...)`** — automatically performs a smart search across multiple result pages, merges duplicate URLs, ranks and diversifies sources, then fetches the content of relevant pages.
+- **`news_search(query)`** — searches the SearXNG news category.
+- **`fetch_page(url)`** — fetches and extracts readable content from one public HTTPS page independently of a search.
 
 `web_search` defaults to 3 SearXNG pages, returns up to 12 unique results, and fetches up to 6 pages. Its limits are 5 search pages, 30 returned results, and 8 fetched pages per call. Each result includes a relevance score, contributing engines, fetch status, and extracted page content when available.
 
@@ -87,7 +88,7 @@ ENABLE_BROWSER_FETCH=true
 BROWSER_ALLOWED_DOMAINS=docs.example.org,static.example.org
 ```
 
-Hostnames are exact matches. Add every host that the page needs for its scripts and content. Experimental browser rendering is attempted only when the initial HTTPS request succeeds but yields very little readable text. Images, media, and fonts are blocked to reduce resource use. Requests to hosts outside the allowlist are blocked, and each browser request is checked for public HTTPS addressing.
+Hostnames are exact matches. Add every host that the page needs for its scripts and content. Experimental browser rendering is an optional fallback, attempted only when the initial HTTPS request succeeds but yields very little readable text. Images, media, and fonts are blocked to reduce resource use. Requests to hosts outside the allowlist are blocked, and each browser request is checked for public HTTPS addressing.
 
 **This is not an anti-bot bypass.** The server does not solve CAPTCHAs, evade rate limits, impersonate logged-in users, defeat access controls, or retry explicit 401/403/429 denials in a browser. Such outcomes are reported as blocked. Use a site's documented public API, RSS feed, sitemap, or another source you are authorized to access instead.
 
@@ -112,8 +113,9 @@ Add this SearXNG entry to the `mcpServers` object in LM Studio's `mcp.json`. Rep
 
 If your `mcp.json` already contains other MCP servers, keep those entries unchanged and add only the `searxng-search` object inside `mcpServers`. Restart or reload the MCP server in LM Studio. The following tools should appear:
 
-- `web_search` (deep search with automatic page fetching)
+- `web_search` (automatic smart search with relevant-page fetching)
 - `news_search`
+- `fetch_page` (direct single-page fetching)
 
 ## Example `web_search`
 
@@ -134,7 +136,7 @@ Optional `time_range` values are `day`, `week`, `month`, and `year`. `categories
 
 ## Fetching behavior and limits
 
-- The internal page fetcher used by `web_search` accepts only public HTTPS URLs on port 443.
+- Both `web_search` and the standalone `fetch_page(url)` tool use the same internal fetcher, which accepts only public HTTPS URLs on port 443.
 - Localhost, private, loopback, link-local, reserved, and non-global DNS results are rejected.
 - Every redirect target is validated again; HTTP downgrades and non-standard ports are rejected.
 - Redirects are limited, and response bodies are size-limited while streaming.
@@ -145,17 +147,9 @@ Optional `time_range` values are `day`, `week`, `month`, and `year`. `categories
 
 The DNS check and the subsequent HTTP connection are separate operations. Network-level egress restrictions are recommended for deployments that process untrusted URLs.
 
-## Development and tests
+## Development
 
-Install development tools and run tests:
-
-```bash
-pip install -e ".[dev]"
-ruff check .
-pytest -q
-```
-
-GitHub Actions runs linting and tests on pushes and pull requests.
+Install the project dependencies with `pip install -r requirements.txt`.
 
 ## Running manually
 
