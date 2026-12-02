@@ -10,7 +10,7 @@ This server exposes three MCP tools:
 
 - **`web_search(query, ...)`** — automatically performs a smart search across multiple result pages, merges duplicate URLs, ranks and diversifies sources, then fetches the content of relevant pages.
 - **`news_search(query)`** — searches the SearXNG news category.
-- **`fetch_page(url)`** — fetches and extracts readable content from one public HTTPS page independently of a search.
+- **`fetch_page(url)`** — an on-demand, manual fetch for an additional page the AI decides it needs to inspect. This is optional: `web_search` already selects and automatically fetches the most relevant pages as part of its normal search workflow.
 
 `web_search` defaults to 3 SearXNG pages, returns up to 12 unique results, and fetches up to 6 pages. Its limits are 5 search pages, 30 returned results, and 8 fetched pages per call. Each result includes a relevance score, contributing engines, fetch status, and extracted page content when available.
 
@@ -136,7 +136,7 @@ Optional `time_range` values are `day`, `week`, `month`, and `year`. `categories
 
 ## Example `fetch_page`
 
-Use the standalone tool when you already have a page URL and want its readable content without running a search:
+Use this tool only when the AI wants to inspect an additional page that was not already fetched by `web_search`. It is a manual, on-demand fetch; normal searches do not require a separate `fetch_page` call because `web_search` already fetches its selected relevant pages automatically:
 
 ```json
 {
