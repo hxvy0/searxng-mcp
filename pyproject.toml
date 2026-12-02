@@ -1,7 +1,7 @@
 [project]
 name = "searxng-mcp"
 version = "1.1.0"
-description = "A lightweight MCP server exposing SearXNG search, deep research, and safe page fetching."
+description = "A lightweight MCP server exposing SearXNG smart search, news search, and safe page fetching."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
