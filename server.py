@@ -565,6 +565,12 @@ async def _fetch_page_result(url: str, *, allow_browser: bool = True) -> dict:
 
 
 @mcp.tool()
+async def fetch_page(url: str) -> dict:
+    """Fetch and extract readable content from one public HTTPS page."""
+    return await _fetch_page_result(url, allow_browser=True)
+
+
+@mcp.tool()
 async def news_search(query: str) -> dict:
     """Search the configured SearXNG instance for news results."""
     return await _search(query, "news")
