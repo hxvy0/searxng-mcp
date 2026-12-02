@@ -134,6 +134,18 @@ The MCP client can call:
 
 Optional `time_range` values are `day`, `week`, `month`, and `year`. `categories` and `language` are passed to SearXNG. `web_search` returns the search counts, source list, relevance scores, fetch diagnostics, and extracted page text. Failed or blocked pages remain visible with an explanatory status so the model does not mistake a search snippet for fetched page content.
 
+## Example `fetch_page`
+
+Use the standalone tool when you already have a page URL and want its readable content without running a search:
+
+```json
+{
+  "url": "https://example.org/article"
+}
+```
+
+The tool returns the final URL, fetch status, content type, page title, extracted text, and any fetch or extraction error. It applies the same public-HTTPS URL validation and response-size limits as the automatic fetching performed by `web_search`.
+
 ## Fetching behavior and limits
 
 - Both `web_search` and the standalone `fetch_page(url)` tool use the same internal fetcher, which accepts only public HTTPS URLs on port 443.
