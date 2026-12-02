@@ -586,7 +586,7 @@ async def web_search(
     language: str = "auto",
     time_range: str | None = None,
 ) -> dict:
-    """Deep-search the web: gather multiple pages, rank sources, and fetch their readable content."""
+    """Automatically search intelligently, rank relevant sources, and fetch their readable page content."""
     if not isinstance(query, str) or not query.strip():
         raise ValueError("Search query cannot be empty.")
     max_results = max(1, min(int(max_results), 30))
