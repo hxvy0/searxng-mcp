@@ -2,7 +2,7 @@
 
 A lightweight [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that connects an MCP-compatible client to your own SearXNG instance.
 
-Version 1.3 exposes three focused tools: `web_search` for automatic smart search and relevant-page fetching, `news_search` for news, and `fetch_page` for fetching one page directly.
+This server exposes three focused tools: `web_search` for automatic smart search and relevant-page fetching, `news_search` for news, and `fetch_page` for fetching one page directly.
 
 ## Features
 
