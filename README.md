@@ -1,4 +1,5 @@
 # SearXNG MCP
+[![M8ven Score](https://m8ven.ai/badge/mcp/hxvy0-searxng-mcp-jzvcfg?v=6a4c900c7ae114bcbf544ab35e8ce73f)](https://m8ven.ai/mcp/hxvy0-searxng-mcp-jzvcfg?s=readme)
 
 A lightweight [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that connects an MCP-compatible client to your own SearXNG instance.
 
